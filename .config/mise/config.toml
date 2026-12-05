@@ -10,3 +10,8 @@ python = "latest"
 rust = "latest"
 uv = "latest"
 hk = "latest"
+"github:vercel-labs/fx" = "latest"
+"github:Somme4096/STRICT" = "latest"
+
+[env]
+_.file = "~/.config/mise/.env"
