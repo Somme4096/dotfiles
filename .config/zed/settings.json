@@ -16,6 +16,21 @@
       "projects": [
         {
           "paths": [
+            "/home/birchtree"
+          ]
+        },
+        {
+          "paths": [
+            "/home/birchtree/.config/dusha/sophia"
+          ]
+        },
+        {
+          "paths": [
+            "/home/birchtree/src/STRICT"
+          ]
+        },
+        {
+          "paths": [
             "/home/birchtree/src/dusha"
           ]
         }
@@ -70,6 +85,16 @@
     "model_parameters": [],
   },
   "agent_servers": {
+    "Antigravity": {
+      "default_config_options": {
+        "mode": "auto"
+      },
+      "type": "custom",
+      "command": "/home/linuxbrew/.linuxbrew/bin/agy",
+      "args": [
+        "acp"
+      ]
+    },
     "OpenCode": {
       "default_config_options": {
         "effort": "high",
