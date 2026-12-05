@@ -1,3 +1,20 @@
+[sophia-polystrata]
+display_name = "Sophia (Polystrata)"
+protocol = "openai"
+base_url = "http://127.0.0.1:8766/polystrata"
+api_key = "dummy"
+
+[sophia-polystrata.headers]
+X-Companion-Route = "${DUSHA_ROUTE}"
+X-Conversation-Id = "${DUSHA_CONVERSATION_ID}"
+X-Harness = "${DUSHA_HARNESS}"
+
+[[sophia-polystrata.models]]
+id = "gemma-4-26b-a4b"
+tier = "weak"
+context_window = 130000
+max_output_tokens = 32768
+
 [sophia-opencode-go]
 display_name = "Sophia (Opencode Go)"
 protocol = "openai-responses"
@@ -29,22 +46,12 @@ base_url = "http://127.0.0.1:8001"
 api_key = "dummy"
 discover_models = true
 
-[sophia-polystrata]
-display_name = "Sophia (Polystrata)"
+[inkling]
+display_name = "Custom (inkling)"
 protocol = "openai"
-base_url = "http://127.0.0.1:8766/polystrata"
-api_key = "dummy"
-
-[sophia-polystrata.headers]
-X-Companion-Route = "${DUSHA_ROUTE}"
-X-Conversation-Id = "${DUSHA_CONVERSATION_ID}"
-X-Harness = "${DUSHA_HARNESS}"
-
-[[sophia-polystrata.models]]
-id = "gemma-4-26b-a4b"
-tier = "weak"
-context_window = 130000
-max_output_tokens = 32768
+base_url = "http://127.0.0.1:8085/"
+api_key_env = "INKLING_API_KEY"
+discover_models = true
 
 [sophia-mistral]
 display_name = "Custom (sophia-mistral)"
