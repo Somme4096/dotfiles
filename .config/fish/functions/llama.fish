@@ -29,6 +29,14 @@ function llama --description "Manage llama-server model + service"
                 echo lfm25-24b-a2b
             case gemma-4-26B-A4B-it-qat-heretic-UD-Q4_K_XL
                 echo gemma4-26b-a4b
+            case 'gemma-4-12B-it-sophia-Q6_K'
+                echo gemma4-12b-sophia-q6
+            case 'gemma-4-12B-it-sophia-Q5_K_M'
+                echo gemma4-12b-sophia-q5
+            case 'gemma-4-12B-it-sophia-v2-Q6_K'
+                echo gemma4-12b-sophia-v2-q6
+            case 'gemma-4-12B-it-sophia-v2-Q5_K_M'
+                echo gemma4-12b-sophia-v2-q5
             case 'Qwen3.8-27B-Humanlike-Chat-IQ4_XS'
                 echo qwen35-27b-iq4
             case 'Swift-1.5-Qwen3.8-27B-GSQ-RCO-IQ2_XS-mtp'
@@ -72,6 +80,18 @@ function llama --description "Manage llama-server model + service"
             case gemma4-26b-a4b
                 echo 65536
                 echo 1024
+                echo 512
+            case gemma4-12b-sophia-q6 gemma4-12b-sophia-v2-q6
+                # Gemma 4 12B Q6_K (~9.2 GiB) tuned for 131k ctx on 12 GB RTX 5070:
+                # 8 full-attn layers (1 KV head, k_eq_v) + 40 SWA-1024 layers keep
+                # q8_0 KV compact (~1.1 GiB); batch=1024/ubatch=512 keeps SWA +
+                # compute scratch tight while --fit-ctx 131072 guarantees full ctx.
+                echo 131072
+                echo 1024
+                echo 512
+            case gemma4-12b-sophia-q5 gemma4-12b-sophia-v2-q5
+                echo 131072
+                echo 2048
                 echo 512
             case inkling-2-mini
                 echo 65536
@@ -300,7 +320,7 @@ function llama --description "Manage llama-server model + service"
                     -ctv q4_0
             end
             set -l fit_args --fit on --fit-target 512
-            if test "$alias" = gemma4-26b-a4b
+            if contains -- "$alias" gemma4-26b-a4b gemma4-12b-sophia-q6 gemma4-12b-sophia-q5 gemma4-12b-sophia-v2-q6 gemma4-12b-sophia-v2-q5
                 set -a fit_args --fit-ctx 131072
             end
             # Attach the vision projector when the selected model has one;
