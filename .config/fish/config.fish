@@ -40,3 +40,11 @@ fish_ssh_agent
 
 # uv
 fish_add_path "/var/home/somme/.local/bin"
+
+# bun
+set --export BUN_INSTALL "$HOME/.local/share/bun"
+set --export PATH $BUN_INSTALL/bin $PATH
+
+# bun
+set --export BUN_INSTALL "$HOME/.local/share/bun"
+set --export PATH $BUN_INSTALL/bin $PATH
