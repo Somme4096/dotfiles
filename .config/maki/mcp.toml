@@ -5,7 +5,7 @@ headers = { X-Companion-Token = "${DUSHA_TOKEN}" }
 [mcp.donsetch]
 command = ["donsetch", "mcp"]
 timeout = 10000
-enabled = true
+enabled = false
 
 [mcp.browse]
 command = ["/Users/somme/.local/bin/browse", "mcp"]
