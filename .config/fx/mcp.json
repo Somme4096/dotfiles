@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "dusha": {
+      "type": "http",
+      "url": "http://127.0.0.1:8765/mcp",
+      "header_env": {
+        "X-Companion-Token": "DUSHA_TOKEN"
+      }
+    },
+    "browse": {
+      "type": "stdio",
+      "command": ["${HOME}/.local/bin/browse", "mcp"]
+    },
+    "rustxng": {
+      "type": "stdio",
+      "command": ["rustxng", "mcp"]
+    }
+  }
+}
