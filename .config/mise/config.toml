@@ -1,6 +1,6 @@
 [tools]
 bun = "latest"
-"cargo:https://gitlab.com/sahenjp/rustxng-mirror.git" = { version = "tag:v0.40.1", crate = "rustxng" }
+"github:RustXNG/RustXNG" = "latest"
 systemctl-tui = "latest"
 node = "latest"
 "npm:@graphlab-fr/cosma" = "latest"
@@ -10,15 +10,18 @@ python = "latest"
 rust = "latest"
 uv = "latest"
 hk = "latest"
-"github:vercel-labs/fx" = "latest"
+"http:fx" = { version = "latest", url = 'https://releases.fx.sh/dev/{{ version | split(pat="-") | last }}/fx-{{ os() }}-{{ arch(x64="x86_64", arm64="aarch64") }}.tar.gz', checksum_url = 'https://releases.fx.sh/dev/{{ version | split(pat="-") | last }}/fx-{{ os() }}-{{ arch(x64="x86_64", arm64="aarch64") }}.tar.gz.sha256', version_list_url = "https://releases.fx.sh/dev.json", version_expr = '[fromJSON(body).version + "-" + string(fromJSON(body).build) + "-" + fromJSON(body).commit]', prerelease = true }
 "github:Somme4096/STRICT" = "latest"
 fastfetch = "latest"
 cloudflare-cf = "latest"
-"github:Somme4096/puppet" = "latest"
 pi = "latest"
+"github:yetone/magpie-releases" = { version = "latest", matching = "magpie-cli", rename_exe = "magpie" }
 
 [env]
 _.file = [
   "~/.config/mise/.env",
   { path = "~/.config/dusha/sophia/.env", redact = true },
 ]
+
+[settings]
+minimum_release_age = "0s"
