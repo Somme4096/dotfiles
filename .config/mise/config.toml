@@ -1,6 +1,6 @@
 [tools]
 bun = "latest"
-"github:sahenjp/RustXNG" = "0.26.0"
+"cargo:https://gitlab.com/sahenjp/rustxng-mirror.git" = { version = "tag:v0.40.1", crate = "rustxng" }
 systemctl-tui = "latest"
 node = "latest"
 "npm:@graphlab-fr/cosma" = "latest"
@@ -12,6 +12,13 @@ uv = "latest"
 hk = "latest"
 "github:vercel-labs/fx" = "latest"
 "github:Somme4096/STRICT" = "latest"
+fastfetch = "latest"
+cloudflare-cf = "latest"
+"github:Somme4096/puppet" = "latest"
+pi = "latest"
 
 [env]
-_.file = "~/.config/mise/.env"
+_.file = [
+  "~/.config/mise/.env",
+  { path = "~/.config/dusha/sophia/.env", redact = true },
+]
