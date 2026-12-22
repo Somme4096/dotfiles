@@ -9,7 +9,7 @@
     },
     "browse": {
       "type": "stdio",
-      "command": ["${HOME}/.local/bin/browse", "mcp"]
+      "command": ["agent-browser", "mcp"]
     },
     "rustxng": {
       "type": "stdio",
