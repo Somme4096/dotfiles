@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
 import sys
 import urllib.error
 import urllib.parse
@@ -187,10 +188,74 @@ def _conversation_id(event: dict[str, Any], env: dict[str, str]) -> str:
     return f"fx:{session_id}" if session_id else "fx:default"
 
 
+def _linux_proc_stat(pid: int) -> tuple[str, int, str] | None:
+    try:
+        raw = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8")
+        left = raw.index("(")
+        right = raw.rindex(")")
+        comm = raw[left + 1 : right]
+        fields = raw[right + 2 :].split()
+        return comm, int(fields[1]), fields[19]
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def _linux_boot_id() -> str:
+    try:
+        return Path("/proc/sys/kernel/random/boot_id").read_text(encoding="utf-8").strip().replace("-", "")[:8]
+    except OSError:
+        return ""
+
+
+def _ps_proc_info(pid: int) -> tuple[str, int, str] | None:
+    try:
+        proc = subprocess.run(
+            ["ps", "-o", "ppid=,lstart=,comm=", "-p", str(pid)],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=1.0,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    line = proc.stdout.strip()
+    if not line:
+        return None
+    match = re.match(r"^(\d+)\s+([A-Z][a-z]{2}\s+[A-Z][a-z]{2}\s+\d+\s+\d{2}:\d{2}:\d{2}\s+\d{4})\s+(.+)$", line)
+    if not match:
+        return None
+    ppid = int(match.group(1))
+    lstart = re.sub(r"\s+", "_", match.group(2).strip())
+    comm = Path(match.group(3).strip()).name
+    return comm, ppid, lstart
+
+
+def _fx_process_instance() -> str:
+    pid = os.getppid()
+    use_proc = Path("/proc/self/stat").is_file()
+    boot = _linux_boot_id() if use_proc else ""
+    for _ in range(16):
+        if pid <= 1:
+            break
+        info = _linux_proc_stat(pid) if use_proc else _ps_proc_info(pid)
+        if info is None:
+            break
+        comm, ppid, started = info
+        if comm == "fx":
+            return f"p{boot}-{pid}-{started}" if boot else f"p{pid}-{started}"
+        if ppid == pid:
+            break
+        pid = ppid
+    return ""
+
+
 def _external_id(role: str, event: dict[str, Any]) -> str:
     session_id = str(event.get("session_id") or "").strip()
     turn_id = event.get("fx_turn_id")
     if session_id and isinstance(turn_id, int) and not isinstance(turn_id, bool):
+        instance = _fx_process_instance()
+        if instance:
+            return f"fx:{role}:{session_id}:{instance}:{turn_id}"
         return f"fx:{role}:{session_id}:{turn_id}"
     return ""
 
