@@ -3,14 +3,14 @@
 
 if test (uname -s) = Linux; and test "$hostname" = homeNAS
     set -q TODO_FILE; or set -gx TODO_FILE "$HOME/data/obsidian/todo.txt"
-    set -q TODO_DONE_FILE; or set -gx TODO_DONE_FILE "$HOME/data/obsidian/done.txt"
+    set -q TODO_DONE_FILE; or set -gx TODO_DONE_FILE "$HOME/data/obsidian/archived.txt"
 else
-    set -q TODO_FILE; or set -gx TODO_FILE "$HOME/Documents/obsidian/todo.txt"
-    set -q TODO_DONE_FILE; or set -gx TODO_DONE_FILE "$HOME/Documents/obsidian/done.txt"
+    set -q TODO_FILE; or set -gx TODO_FILE "$HOME/Documents/obsidian-canary/todo.txt"
+    set -q TODO_DONE_FILE; or set -gx TODO_DONE_FILE "$HOME/Documents/obsidian-canary/archived.txt"
 end
 
 set -q TODO_AUTO_DATE; or set -gx TODO_AUTO_DATE 0
-set -q TODO_DATE_POSITION; or set -gx TODO_DATE_POSITION "prepend"
+set -q TODO_DATE_POSITION; or set -gx TODO_DATE_POSITION prepend
 set -q TODO_ARCHIVE_ON_DONE; or set -gx TODO_ARCHIVE_ON_DONE 0
 set -q TODO_LATEST_COUNT; or set -gx TODO_LATEST_COUNT 5
 set -q TODO_WEB_HOST; or set -gx TODO_WEB_HOST 127.0.0.1
