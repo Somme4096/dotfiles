@@ -2,11 +2,11 @@
 # Environment overrides take precedence over these defaults.
 
 if test (uname -s) = Linux; and test "$hostname" = homeNAS
-    set -q TODO_FILE; or set -gx TODO_FILE "$HOME/data/obsidian/todo.txt"
-    set -q TODO_DONE_FILE; or set -gx TODO_DONE_FILE "$HOME/data/obsidian/archived.txt"
+    set -q TODO_FILE; or set -gx TODO_FILE "$HOME/data/obsidian/TODO.md"
+    set -q TODO_DONE_FILE; or set -gx TODO_DONE_FILE "$HOME/data/obsidian/ARCHIVED.md"
 else
-    set -q TODO_FILE; or set -gx TODO_FILE "$HOME/Documents/obsidian-canary/todo.txt"
-    set -q TODO_DONE_FILE; or set -gx TODO_DONE_FILE "$HOME/Documents/obsidian-canary/archived.txt"
+    set -q TODO_FILE; or set -gx TODO_FILE "$HOME/Documents/obsidian-canary/TODO.md"
+    set -q TODO_DONE_FILE; or set -gx TODO_DONE_FILE "$HOME/Documents/obsidian-canary/ARCHIVED.md"
 end
 
 set -q TODO_AUTO_DATE; or set -gx TODO_AUTO_DATE 0
