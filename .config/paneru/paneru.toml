@@ -49,3 +49,7 @@ window_focus_last = "cmd + shift - 9"
 # [windows.global_gaps]
 # title = ".*"
 # horizontal_padding = 10
+
+[windows.puppet]
+title = "^Puppet$"
+floating = true
