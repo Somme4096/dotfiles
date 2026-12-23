@@ -1,15 +1,3 @@
-[sophia-polystrata]
-display_name = "Sophia (Polystrata)"
-protocol = "openai"
-base_url = "http://127.0.0.1:8766/polystrata"
-api_key = "dummy"
-
-[[sophia-polystrata.models]]
-id = "gemma-4-26b-a4b"
-tier = "weak"
-context_window = 130000
-max_output_tokens = 32768
-
 [sophia-mistral]
 display_name = "Custom (sophia-mistral)"
 protocol = "openai"
@@ -21,6 +9,25 @@ discover_models = true
 X-Companion-Route = "${DUSHA_ROUTE}"
 X-Conversation-Id = "${DUSHA_CONVERSATION_ID}"
 X-Harness = "${DUSHA_HARNESS}"
+
+[grearl]
+display_name = "Custom (grearl)"
+protocol = "openai"
+base_url = "https://kruleipro99--qwen4-35b-a3b-fp8-serve.us-east.modal.run/"
+api_key_env = "GREARL_API_KEY"
+discover_models = true
+
+[sophia-polystrata]
+display_name = "Sophia (Polystrata)"
+protocol = "openai"
+base_url = "http://127.0.0.1:8766/polystrata"
+api_key = "dummy"
+
+[[sophia-polystrata.models]]
+id = "gemma-4-26b-a4b"
+tier = "weak"
+context_window = 130000
+max_output_tokens = 32768
 
 [sophia-opencode-go]
 display_name = "Sophia (Opencode Go)"
