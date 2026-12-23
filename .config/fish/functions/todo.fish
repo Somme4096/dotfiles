@@ -164,15 +164,15 @@ function todo --description "Manage todo.txt with interactive UI, nb-style comma
         set -l dim (printf '\033[2m')
         set -l bold (printf '\033[1m')
         set -l strike (printf '\033[2;9m')
-        set -l pri_a (printf '\033[1;97;41m')
-        set -l pri_b (printf '\033[1;30;43m')
-        set -l pri_c (printf '\033[1;97;44m')
-        set -l pri_other (printf '\033[1;30;47m')
+        set -l pri_a (printf '\033[1;31m')
+        set -l pri_b (printf '\033[1;33m')
+        set -l pri_c (printf '\033[1;34m')
+        set -l pri_other (printf '\033[1m')
         set -l kw_note (printf '\033[1;94m')
-        set -l c_proj (printf '\033[97;44m')
-        set -l c_ctx (printf '\033[30;46m')
-        set -l c_tag (printf '\033[97;45m')
-        set -l c_meta (printf '\033[30;43m')
+        set -l c_proj (printf '\033[34m')
+        set -l c_ctx (printf '\033[36m')
+        set -l c_tag (printf '\033[35m')
+        set -l c_meta (printf '\033[33m')
 
         set -l prefix ""
         set -l rest (string replace -r '^[-*]\s+' '' -- "$line")
@@ -1113,7 +1113,7 @@ print(line_no)
         # Raw-mode TUI engine: standard todo.txt, Tab done toggle, <> priority rotate,
         # live ripgrep /search, background badges, incremental prompts, multi-add.
         set -l tui_py '
-import collections, datetime, fcntl, os, re, select, shutil, struct, subprocess, sys, tempfile, termios, tty
+import collections, datetime, fcntl, os, re, select, shutil, struct, subprocess, sys, tempfile, termios, tty, unicodedata
 
 TODO_FILE = os.environ["TODO_FILE"]
 DONE_FILE = os.environ.get("TODO_DONE_FILE", "")
@@ -1262,7 +1262,7 @@ def missing_props(text):
         missing.append("due")
     return missing
 
-def highlight_slice(text, win_start, win_end, reverse=False, bg=True):
+def highlight_slice(text, win_start, win_end, reverse=False, bg=False):
     if not text or win_start >= win_end:
         return ""
     styles = [""] * len(text)
@@ -1389,6 +1389,84 @@ def load_latest():
         rows.append((key, idx, plain))
     rows.sort(key=lambda r: r[0])
     return [(r[1], r[2]) for r in rows[:LATEST_COUNT]]
+
+def char_width(ch):
+    return 2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1
+
+def wrap_spans(text, max_w):
+    if max_w < 4:
+        max_w = 4
+    if not text:
+        return [(0, 0)]
+    spans = []
+    n = len(text)
+    i = 0
+    while i < n:
+        w = 0
+        j = i
+        last_space = -1
+        while j < n:
+            cw = char_width(text[j])
+            if w + cw > max_w:
+                break
+            if text[j] == " ":
+                last_space = j
+            w += cw
+            j += 1
+        if j == n:
+            spans.append((i, n))
+            break
+        if j == i:
+            spans.append((i, i + 1))
+            i += 1
+            continue
+        if last_space > i:
+            spans.append((i, last_space))
+            i = last_space + 1
+            while i < n and text[i] == " ":
+                i += 1
+        else:
+            spans.append((i, j))
+            i = j
+    return spans or [(0, 0)]
+
+def disp_width(text):
+    return sum(char_width(ch) for ch in text)
+
+def wrap_input_spans(text, max_w):
+    if max_w < 4:
+        max_w = 4
+    if not text:
+        return [(0, 0)]
+    spans = []
+    n = len(text)
+    i = 0
+    while i < n:
+        w = 0
+        j = i
+        last_space = -1
+        while j < n:
+            cw = char_width(text[j])
+            if w + cw > max_w:
+                break
+            if text[j] == " ":
+                last_space = j
+            w += cw
+            j += 1
+        if j == n:
+            spans.append((i, n))
+            break
+        if j == i:
+            spans.append((i, i + 1))
+            i += 1
+            continue
+        if last_space >= i and last_space < j:
+            spans.append((i, last_space + 1))
+            i = last_space + 1
+        else:
+            spans.append((i, j))
+            i = j
+    return spans or [(0, 0)]
 
 def clip(text, max_w):
     if max_w < 4:
@@ -1674,8 +1752,10 @@ def swap_items(idx_a, idx_b):
 def render(final_clear_sel=False):
     global prev_rows, cur_row
     rows, cols = get_winsize(fd)
-    max_w = max(8, cols - 3)
-    max_item_w = max(8, cols - 3)
+    # Cap content measure to half the screen on wide terminals (>= 100 cols)
+    content_w = max(50, cols // 2) if cols >= 100 else cols
+    max_w = max(8, content_w - 3)
+    max_item_w = max(8, content_w - 2)
 
     out = []
     if prev_rows > 0:
@@ -1683,7 +1763,18 @@ def render(final_clear_sel=False):
             out.append(f"\033[{cur_row}A")
         out.append("\r")
 
+    cur_buf_str = "".join(buf)
+    in_note_mode = mode in ("input", "edit") and cur_buf_str.startswith("!")
+    if in_note_mode:
+        frame_bar = "\033[94m┃\033[0m "
+    elif is_searching():
+        frame_bar = "\033[31m┃\033[0m "
+    else:
+        frame_bar = "┃ "
+
     cur_col = 3
+    cur_input_line = 0
+    prompt_lines = []
     if mode in ("input", "edit", "schedule", "prop") and not final_clear_sel:
         if not buf:
             if mode == "input":
@@ -1696,31 +1787,48 @@ def render(final_clear_sel=False):
                 g = pool[0] if pool else PROP_META[pkey]["fallback"]
             else:
                 g = ""
-            g_view = clip(g, max_w)
-            prompt_body = f"\033[2m{g_view}\033[22m" if g_view else ""
+            g_spans = wrap_spans(g, max_w) if g else [(0, 0)]
+            for sp_s, sp_e in g_spans:
+                seg = g[sp_s:sp_e]
+                prompt_lines.append(f"{frame_bar}\033[2m{seg}\033[22m" if seg else frame_bar)
+            cur_input_line = 0
             cur_col = 3
         else:
-            text = "".join(buf)
-            if len(text) <= max_w:
-                win_start = 0
-                win_end = len(text)
-            else:
-                win_start = max(0, pos - max_w + 1)
-                if win_start + max_w > len(text):
-                    win_start = len(text) - max_w
-                win_end = win_start + max_w
-            vis_len = win_end - win_start
-            prompt_body = highlight_slice(text, win_start, win_end)
+            text = cur_buf_str
+            in_spans = wrap_input_spans(text, max_w)
             suf = ghost_suffix()
-            if suf and vis_len < max_w:
-                rem = max_w - vis_len
-                suf_view = suf if len(suf) <= rem else suf[:rem]
-                prompt_body += f"\033[2m{suf_view}\033[22m"
-            cur_col = 3 + (pos - win_start)
+            # Map cursor position `pos` to (line_idx, col)
+            placed = False
+            for li, (sp_s, sp_e) in enumerate(in_spans):
+                if pos < sp_e or (li == len(in_spans) - 1 and pos == sp_e):
+                    cur_input_line = li
+                    cur_col = 3 + disp_width(text[sp_s:pos])
+                    placed = True
+                    break
+            if not placed:
+                cur_input_line = len(in_spans) - 1
+                sp_s, sp_e = in_spans[-1]
+                cur_col = 3 + disp_width(text[sp_s:sp_e])
+            if cur_col > 3 + max_w:
+                cur_col = 3 + max_w
+            for li, (sp_s, sp_e) in enumerate(in_spans):
+                seg_hl = highlight_slice(text, sp_s, sp_e)
+                if li == len(in_spans) - 1 and suf:
+                    used_w = disp_width(text[sp_s:sp_e])
+                    rem = max_w - used_w
+                    if rem > 0:
+                        suf_view = suf if disp_width(suf) <= rem else suf[:rem]
+                        seg_hl += f"\033[2m{suf_view}\033[22m"
+                prompt_lines.append(f"{frame_bar}{seg_hl}")
     else:
-        text = "".join(buf)
-        prompt_body = highlight_slice(text, 0, min(len(text), max_w)) if text else ""
+        text = cur_buf_str
+        if text:
+            for sp_s, sp_e in wrap_input_spans(text, max_w):
+                prompt_lines.append(f"{frame_bar}{highlight_slice(text, sp_s, sp_e)}")
+        else:
+            prompt_lines.append(frame_bar)
         cur_col = 3
+        cur_input_line = 0
 
     def task_name(txt, limit_w):
         if not txt:
@@ -1729,18 +1837,19 @@ def render(final_clear_sel=False):
 
     sub_hint = ""
     extra_info = ""
+    hint_w = max(10, content_w - 1)
     if status_msg:
-        hint = clip(status_msg, max(10, cols - 1))
+        hint = clip(status_msg, hint_w)
     elif mode == "list":
-        hint = clip("↑↓/jk move  Tab done  <> pri  e edit  d del  J/K order  s due  Esc back", max(10, cols - 1))
+        hint = clip("↑↓/jk move  Tab done  <> pri  e edit  d del  J/K order  s due  Esc back", hint_w)
     elif mode == "edit":
         hint = "Editing"
-        sub_hint = clip("Enter save  Tab complete  Esc cancel", max(10, cols - 1))
+        sub_hint = clip("Enter save  Tab complete  Esc cancel", hint_w)
     elif mode == "schedule":
         c_prev = ", ".join(options["due"][:4])
-        nm = task_name(target_text, cols - 10)
+        nm = task_name(target_text, content_w - 10)
         hint = "Schedule " + highlight_slice(nm, 0, len(nm), bg=False)
-        sub_hint = clip(f"{c_prev}, clear  Enter save  Tab complete  Esc cancel", max(10, cols - 1))
+        sub_hint = clip(f"{c_prev}, clear  Enter save  Tab complete  Esc cancel", hint_w)
     elif mode == "prop" and not final_clear_sel:
         pkey = current_prop()
         if pkey:
@@ -1749,45 +1858,37 @@ def render(final_clear_sel=False):
             c_prev = ", ".join(pool[:5])
             lbl = meta["label"]
             if c_prev:
-                hint = clip(f"{lbl}? ({c_prev})", max(10, cols - 1))
-                sub_hint = clip("Enter skip  Tab complete  Esc back", max(10, cols - 1))
+                hint = clip(f"{lbl}? ({c_prev})", hint_w)
+                sub_hint = clip("Enter skip  Tab complete  Esc back", hint_w)
             else:
                 fb = meta["fallback"]
-                hint = clip(f"{lbl}? ({fb})", max(10, cols - 1))
-                sub_hint = clip("Enter skip  Esc back", max(10, cols - 1))
-            extra_info = "Draft: " + highlight_slice(draft, 0, max(10, cols - 8))
+                hint = clip(f"{lbl}? ({fb})", hint_w)
+                sub_hint = clip("Enter skip  Esc back", hint_w)
+            extra_info = "Draft: " + highlight_slice(draft, 0, max(10, content_w - 8))
         else:
-            hint = clip(FORMAT_GUIDE, max(10, cols - 1))
+            hint = clip(FORMAT_GUIDE, hint_w)
     elif mode == "confirm_delete":
-        nm = task_name(target_text, cols - 9)
+        nm = task_name(target_text, content_w - 9)
         hint = "Delete " + highlight_slice(nm, 0, len(nm), bg=False) + "?"
-        sub_hint = clip("Press y to confirm  any other key to cancel", max(10, cols - 1))
+        sub_hint = clip("Press y to confirm  any other key to cancel", hint_w)
     elif is_searching():
-        hint = clip("Search (ripgrep)  ↓ select  Esc clear", max(10, cols - 1))
+        hint = clip("Search (ripgrep)  ↓ select  Esc clear", hint_w)
     elif mode in ("input", "edit") and buf and buf[0] == "!":
-        hint = clip("Note mode  Enter save  Esc clear", max(10, cols - 1))
+        hint = clip("Note mode  Enter save  Esc clear", hint_w)
     else:
-        hint = clip(FORMAT_GUIDE, max(10, cols - 1))
+        hint = clip(FORMAT_GUIDE, hint_w)
 
-    cur_buf_str = "".join(buf)
-    in_note_mode = mode in ("input", "edit") and cur_buf_str.startswith("!")
-
-    list_hdr = "\033[31mSearch:\033[0m" if is_searching() else "\033[31mLatest:\033[0m"
-
-    if in_note_mode:
-        frame_bar = "\033[94m┃\033[0m "
-    elif is_searching():
-        frame_bar = "\033[31m┃\033[0m "
-    else:
-        frame_bar = "┃ "
+    list_hdr = "\033[1;31mSearch:\033[0m" if is_searching() else "\033[1;31mLatest:\033[0m"
 
     lines_out = [
         f"\033[1;3mλ\033[22;23m v{VERSION}",
         "",
-        f"{frame_bar}{prompt_body}",
+    ]
+    lines_out.extend(prompt_lines)
+    lines_out.extend([
         "",
         hint,
-    ]
+    ])
     if sub_hint:
         lines_out.append(f"\033[2m{sub_hint}\033[22m")
     if extra_info:
@@ -1797,13 +1898,16 @@ def render(final_clear_sel=False):
         lines_out.append("◦ (no matches)" if is_searching() else "◦ (no open tasks)")
     else:
         for i, (_, txt) in enumerate(latest):
-            item_txt = clip(txt, max_item_w)
-            if not final_clear_sel and mode in ("list", "confirm_delete") and i == sel:
-                colored = highlight_slice(item_txt, 0, len(item_txt), reverse=True)
-                lines_out.append(f"\033[7m◦ \033[0m{colored}")
-            else:
-                colored = highlight_slice(item_txt, 0, len(item_txt))
-                lines_out.append(f"◦ {colored}")
+            is_sel = not final_clear_sel and mode in ("list", "confirm_delete") and i == sel
+            spans = wrap_spans(txt, max_item_w)
+            for li, (sp_s, sp_e) in enumerate(spans):
+                prefix = "◦ " if li == 0 else "  "
+                if is_sel:
+                    colored = highlight_slice(txt, sp_s, sp_e, reverse=True)
+                    lines_out.append(f"\033[7m{prefix}\033[0m{colored}")
+                else:
+                    colored = highlight_slice(txt, sp_s, sp_e)
+                    lines_out.append(f"{prefix}{colored}")
 
     total = len(lines_out)
     for ln in lines_out:
@@ -1820,9 +1924,10 @@ def render(final_clear_sel=False):
         out.append("\033[?25h")
         cur_row = total
     elif mode in ("input", "edit", "schedule", "prop"):
-        up = total - 2
+        target_row = 2 + cur_input_line
+        up = total - target_row
         out.append(f"\033[{up}A\r\033[{cur_col}G\033[?25h")
-        cur_row = 2
+        cur_row = target_row
     else:
         out.append("\033[?25l")
         cur_row = total
