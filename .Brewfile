@@ -50,10 +50,6 @@ brew "fzf"
 brew "bat"
 # Modern replacement for ls
 brew "eza"
-# opencode
-brew "anomalyco/tap/opencode-v2", trusted: true
-# rtk-ai
-brew "rtk"
 # Terminal multiplexer for the AI era
 brew "herdr"
 # GCC
