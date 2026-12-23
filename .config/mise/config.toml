@@ -18,6 +18,7 @@ pi = "latest"
 "github:yetone/magpie-releases" = { version = "latest", matching = "magpie-cli", rename_exe = "magpie" }
 "github:Somme4096/puppet" = "latest"
 rtk = "latest"
+"github:kc0506/ntucool" = "latest"
 
 [env]
 _.file = [
