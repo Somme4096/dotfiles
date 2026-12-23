@@ -31,7 +31,24 @@
         },
         {
           "paths": [
+            "/home/birchtree/src/continua"
+          ]
+        },
+        {
+          "paths": [
             "/home/birchtree/src/dusha"
+          ]
+        }
+      ]
+    },
+    {
+      "host": "100.95.44.24",
+      "username": "somme",
+      "args": [],
+      "projects": [
+        {
+          "paths": [
+            "/var/home/somme/src/puppet"
           ]
         }
       ]
